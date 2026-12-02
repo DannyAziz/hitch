@@ -185,23 +185,15 @@ test('a SendMessage follow-up starts unseen again despite the previous turn prod
   expect((await drain(stream)).result.answer).toBe('pong')
 })
 
-test('the row tool: deferred with a one-line description everywhere, offered only to its own agents, refused to anyone else', async ($, on) => {
+test('the row tool: deferred with a one-line description everywhere, refused to anyone else', async ($, on) => {
   const w = world(on, FIRST, fixture.shell)
   on('tool.describe', (_, e) => ({ description: e.description }))
   await boot($, w, TYPE)
-  // Where tool.offer is passed over, this is all another loop gets.
   const d = await $.tool.describe({ tool: 'HitchLog', description: 'x', provider: { plugin: 'hitch', tier: 'user' } })
   expect(d.isDeferred).toBe(true)
   expect(d.description).toBe('Display-only log of a hitch agent. Never call.')
   const bash = await $.tool.describe({ tool: 'Bash', description: 'shell', provider: { plugin: 'engine', tier: 'core' } })
   expect(bash.isDeferred).toBe(undefined)
-  const prov = { plugin: 'hitch', tier: 'user' as const }
-  expect((await $.tool.offer({ tool: 'HitchLog', provider: prov })).isOffered).toBe(false)
-  expect((await $.tool.offer({ tool: 'HitchLog', provider: prov, agentId: 'x', subagentType: 'general-purpose' })).isOffered).toBe(false)
-  expect((await $.tool.offer({ tool: 'HitchLog', provider: prov, agentId: AGENT, subagentType: TYPE })).isOffered).toBe(true)
-  // One tool for every harness.
-  expect((await $.tool.offer({ tool: 'HitchLog', provider: prov, agentId: 'd1', subagentType: 'hitch:devin' })).isOffered).toBe(true)
-  expect((await $.tool.offer({ tool: 'Bash', provider: prov })).isOffered).toBe(true)
   const callTool = $.tool.call as unknown as (e: object) => Promise<{ deny?: string; text?: string }>
   const call = await callTool({ tool: 'HitchLog', tool_use_id: 'toolu_01X', kind: 'command' })
   expect(call.deny ?? call.text).toContain('"hitch:codex"')
@@ -311,18 +303,7 @@ test('after a reload: a run in the store is read on from where it stopped', asyn
   expect(result.answer).toBe('done')
 })
 
-test('auto mode, hand-back hidden: the last step is plain text', async ($, on) => {
-  const w = world(on, PONG, fixture.shell)
-  await boot($, w, TYPE, 'auto')
-  const offered = await $.tool.offer({ tool: 'SubagentHandback', provider: { plugin: 'engine', tier: 'core' }, agentId: AGENT, subagentType: TYPE })
-  expect(offered.isOffered).toBe(false)
-  await $.turn.start({ text: 'Reply pong', turnId: 't1', agentId: AGENT })
-  const { result } = await drain($.turn.step(step()))
-  expect(result.stopReason).toBe('end_turn')
-  expect(result.answer).toBe('pong')
-})
-
-test('auto mode, hand-back left offered: rows as usual, then the last step is a SubagentHandback call', async ($, on) => {
+test('auto mode: rows as usual, then the last step is a SubagentHandback call', async ($, on) => {
   const w = world(on, FIRST, fixture.shell)
   await boot($, w, TYPE, 'auto')
   await $.turn.start({ text: 'Patch a.txt', turnId: 't1', agentId: AGENT })

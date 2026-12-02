@@ -631,9 +631,9 @@ async function* readStep(
   touch($)
   yield thinking(`${summary}\n`)
 
-  // Auto mode with the hand-back tool still offered (the server decides auto
-  // mode's checks, or tool.offer hooks are passed over): only a hand-back
-  // call reaches the parent. End on that call; the engine runs it.
+  // Auto mode with the hand-back tool offered (always, since Claude Code
+  // dropped `tool.offer`): only a hand-back call reaches the parent. End on
+  // that call; the engine runs it.
   const mode = st.permissionMode ?? spawnMode.last
   if (mode === 'auto' && !st.isHandbackHidden) {
     st.handbackTurnId = e.turnId

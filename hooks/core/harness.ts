@@ -17,9 +17,8 @@ export const enabledFor = (a: HarnessAdapter, options: Readonly<Record<string, u
   options[`${a.key}Enabled`] !== false
 
 // The one display-only tool every harness's action rows are calls of. One
-// for all harnesses: on a machine where the organisation's security mod
-// passes over `tool.offer`, every loop is shown this tool (deferred, by
-// name), so the leak stays at one tool however many harnesses there are. The
+// for all harnesses: every loop is shown this tool (deferred, by name), so
+// the leak stays at one tool however many harnesses there are. The
 // row's harness comes from its agent (and its input's `harness`), never from
 // the tool's name.
 export const ROW_TOOL = 'HitchLog'

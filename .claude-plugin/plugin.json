@@ -216,7 +216,7 @@
     "hideRowTool": {
       "type": "boolean",
       "title": "Hide the row tool from other agents",
-      "description": "On by default: hitch registers two hooks that keep its display-only HitchLog tool out of other agents' tool lists. Where Claude Code's managed security mod (sec-default) runs first, those hooks never run and Claude Code prints two \"hook was skipped\" lines per session; turn this off there to drop the lines. Nothing else changes on such a machine.",
+      "description": "On by default: hitch registers a hook that puts its display-only HitchLog tool behind ToolSearch in other agents' tool lists. Where Claude Code's managed security mod (sec-default) runs first, that hook never runs and Claude Code prints a \"hook was skipped\" line per session; turn this off there to drop the line. Nothing else changes on such a machine.",
       "default": true
     },
     "stampHarnessModel": {

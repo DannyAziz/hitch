@@ -4,7 +4,7 @@ import { revokeGrants, sessionGrants } from './core/grants'
 import { readDelegations, summarizeDelegations } from './core/delegations'
 import { choicesText, describeFor, harnessesText } from './core/describe'
 import { ROW_TOOL, adapterForKey, adapterForType, enabledFor, formatTokens, settingsFor, typeOf } from './core/harness'
-import { HANDBACK, adapterForAgent, adapterOf, agents, rowResults, stateFor } from './core/state'
+import { adapterForAgent, adapterOf, agents, rowResults, stateFor } from './core/state'
 import { harnessStep, runState, spawnMode, turnTexts } from './core/step'
 import { printable } from './core/text'
 import { HARNESSES } from './harnesses'
@@ -29,8 +29,8 @@ const placeholder = (label: string) =>
   'are reading this, hitch did not answer this step. Reply with exactly: "hitch: ' +
   'the step was not handled (is hitch loaded?)" and nothing else.'
 
-// As short as it can be: where tool.offer is passed over, every
-// loop lists this tool, deferred, by name and this line.
+// As short as it can be: every loop lists this tool, deferred, by name
+// and this line.
 const ROW_TOOL_DESCRIPTION = 'Display-only log of a hitch agent. Never call.'
 
 const ago = (ms: number) => `${Math.max(0, Math.round(ms / 1000))}s`
@@ -88,42 +88,23 @@ export const register: Register = (on, options) => {
     }
   }).catch(($, e, next) => next(e))
 
-  // The two hooks below hide the row tool from other loops. Where an
-  // organisation's security mod runs first it passes over both events, so
-  // they never run and Claude Code prints a "hook was skipped" line for each
-  // at every session start. `hideRowTool: false` leaves them unregistered:
-  // nothing changes on such a machine except that the two lines go away. (On
-  // a machine without that security mod, turning it off shows the row tool to every
-  // loop and makes auto mode always report through the hand-back call.)
-  if (options.hideRowTool !== false) {
-  // Behind ToolSearch for every loop, so a loop that is shown it anyway (see
-  // ROW_TOOL) gets only its name in the deferred list. A hitch agent's own
-  // step can still end on a call of it: the engine checks only that the
-  // agent's tools hold it (its model is never sent anything).
-  on('tool.describe', async ($, e, next) => {
-    if (e.tool !== ROW_TOOL) return next(e)
-    return { description: ROW_TOOL_DESCRIPTION, isDeferred: true }
-  }).catch(($, e, next) => next(e))
-
-  // Shown to no model but hitch agents' (whose model is never called anyway).
+  // Claude Code 2.1.311 dropped the `tool.offer` event (only `agent.offer`
+  // is left), and a module that hooks it does not load. So every loop lists
+  // the row tool, and in auto mode a hitch agent always reports through the
+  // hand-back call (see harnessStep).
   //
-  // Auto mode: the engine also gives a subagent a hand-back tool, and only a
-  // call to it reaches the parent. Not offered, the agent's final text is its
-  // report (auto mode reviews that text as it would the call).
-  on('tool.offer', async ($, e, next) => {
-    if (e.tool === ROW_TOOL) return { isOffered: adapterForType(e.subagentType) !== undefined }
-    if (e.tool === HANDBACK) {
-      const a = adapterForType(e.subagentType)
-      if (!a) return next(e)
-      if (e.agentId) (await stateFor($, e.agentId, a, settings(a))).isHandbackHidden = true
-      return { isOffered: false }
-    }
-    return next(e)
-  }).catch(($, e, next) =>
-    next.called || (e.tool !== ROW_TOOL && !(e.tool === HANDBACK && adapterForType(e.subagentType)))
-      ? next(e)
-      : { isOffered: false },
-  )
+  // The hook below puts it behind ToolSearch for every loop, so another loop
+  // gets only its name in the deferred list. A hitch agent's own step can
+  // still end on a call of it: the engine checks only that the agent's tools
+  // hold it (its model is never sent anything). Where an organisation's
+  // security mod runs first it passes over the event, so the hook never runs
+  // and Claude Code prints a "hook was skipped" line at every session start.
+  // `hideRowTool: false` leaves it unregistered, and the line goes away.
+  if (options.hideRowTool !== false) {
+    on('tool.describe', async ($, e, next) => {
+      if (e.tool !== ROW_TOOL) return next(e)
+      return { description: ROW_TOOL_DESCRIPTION, isDeferred: true }
+    }).catch(($, e, next) => next(e))
   }
 
   // A row's call: answered with the action's real result. Answering here,
@@ -192,8 +173,6 @@ export const register: Register = (on, options) => {
     if (e.resume) {
       const st = await stateFor($, e.resume.agentId, a, settings(a))
       st.permissionMode = e.permissionMode
-      // tool.offer asks about the hand-back tool again at each run.
-      st.isHandbackHidden = false
     }
     const started = await next(e)
     if (started.agentId) {

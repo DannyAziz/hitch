@@ -3,7 +3,8 @@
 //   counts the steps that reached it (must stay empty for hitch agents).
 // - The bottom `tool.call` and `classic.PreToolUse` hooks stand for running
 //   a tool and the permission path: `w.toolRan` must stay empty for rows.
-// - `process.run` answers the launcher (the supervisor's pid), mkdir, kill,
+// - `process.run` answers the launcher (the supervisor's pid), mktemp (the
+//   scratch folder, `/scratch`), mkdir, kill,
 //   appends to a two-way run's input, the delegation log, and any shell
 //   command a row's detail runs (`shell`, by a piece of its script);
 //   `process.spawn` is the per-step reader: it prints the canned stream
@@ -116,7 +117,6 @@ export function world(on: On, stream: Entry[], shell: Record<string, string> = {
   on('command.register', () => ({ value: { command: 'hitch' } }))
   on('agent.list', () => ({ value: w.agents }))
   on('agent.spawn', (_, e) => ({ model: 'haiku', agentId: e.resume?.agentId ?? w.spawnId ?? AGENT }))
-  on('tool.offer', () => ({ isOffered: true }))
   on('tool.list', () => ({ value: [{ name: 'Bash', description: 'shell', mcp: false }] }))
   let grantVersion = 0
   on('state.get', (_, e, next) => e.plugin === 'hitch' && e.key === 'grants'
@@ -152,7 +152,6 @@ export function world(on: On, stream: Entry[], shell: Record<string, string> = {
     return {}
   })
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
-  on('session.info', () => ({ value: { transcriptPath: '/t/s.jsonl', scratchpadDir: '/scratch' } }))
   on('session.cwd', () => ({ value: '/session' }))
   on('session.messages', () => ({ value: w.messages as any }))
   on('store.get', (_, e) => ({ value: w.store.get(e.key) }))
@@ -182,6 +181,7 @@ export function world(on: On, stream: Entry[], shell: Record<string, string> = {
     if (e.argv[2] === 'command -v "$1"') return ok(w.lookup ?? `/mock/bin/${e.argv[4]}\n`)
     if (e.argv[0] === 'kill') killed()
     const script = String(e.argv[2] ?? '')
+    if (e.argv[0] === '/bin/sh' && script.startsWith('mktemp -d')) return ok('/scratch\n')
     for (const [piece, stdout] of Object.entries(shell)) {
       if (e.argv[0] === '/bin/sh' && script.includes(piece)) return ok(`${stdout}\n`)
     }

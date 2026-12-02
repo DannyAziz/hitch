@@ -17,10 +17,10 @@ let scratch: string | undefined
 
 async function base($: EngineInterface) {
   if (scratch === undefined) {
-    scratch = (await $.session.info().catch(() => undefined))?.scratchpadDir
-    if (!scratch) {
-      // A headless (`claude -p`) session has no scratchpad directory: use a
-      // private temporary folder instead (mktemp makes it mode 700).
+    // Claude Code 2.1.311 dropped `$.session.info()`, and with it the
+    // session's scratchpad directory: use a private temporary folder
+    // (mktemp makes it mode 700).
+    {
       const made = await $.process
         .run(['/bin/sh', '-c', 'mktemp -d "${TMPDIR:-/tmp}/hitch-XXXXXXXX"'])
         .catch(() => undefined)
